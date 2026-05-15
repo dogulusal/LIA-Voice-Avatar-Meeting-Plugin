@@ -6,7 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "node ../../node_modules/typescript/bin/tsc",
-    "dev": "npx tsx watch src/server.ts",
+    "dev": "node ../../node_modules/tsx/dist/cli.mjs watch src/server.ts",
     "lint": "node ../../node_modules/typescript/bin/tsc --noEmit",
     "typecheck": "node ../../node_modules/typescript/bin/tsc --noEmit"
   },

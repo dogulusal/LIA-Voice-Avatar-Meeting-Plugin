@@ -9,14 +9,26 @@ const SCENARIOS = [
   "08-rapid-triggers",
 ];
 
-export function ScenarioSelector({ onSelect }: { onSelect: (name: string) => void }) {
+export function ScenarioSelector({
+  selected,
+  onSelect,
+  onPlay,
+  playing,
+}: {
+  selected: string;
+  onSelect: (name: string) => void;
+  onPlay: (name: string) => void;
+  playing?: boolean;
+}) {
   return (
     <div>
       <label>Scenario: </label>
-      <select onChange={(e) => onSelect(e.target.value)}>
+      <select value={selected} onChange={(e) => onSelect(e.target.value)}>
         {SCENARIOS.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
-      <button onClick={() => fetch("/api/scenario/play", { method: "POST" })}>▶ Play</button>
+      <button disabled={Boolean(playing)} onClick={() => onPlay(selected)}>
+        {playing ? "Playing..." : "▶ Play"}
+      </button>
     </div>
   );
 }

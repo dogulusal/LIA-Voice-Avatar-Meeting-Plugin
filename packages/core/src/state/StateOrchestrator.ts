@@ -25,6 +25,24 @@ export class StateOrchestrator {
     return this.ctx.currentState;
   }
 
+  reset(): void {
+    this.clearStateTimeout();
+    const from = this.ctx.currentState;
+    this.ctx = {
+      currentState: "IDLE",
+      lastTriggerTs: null,
+      sessionTriggered: false,
+      cooldownMs: 30_000,
+    };
+
+    this.store.appendWithTs<import("../events/domain-events").StateTransitioned>({
+      eventId: randomUUID(),
+      correlationId: randomUUID(),
+      type: "StateTransitioned",
+      payload: { from, to: "IDLE", reason: "Reset" },
+    });
+  }
+
   dispatch(signal: Signal): void {
     const transition = TRANSITIONS.find(
       (t) => t.from === this.ctx.currentState && t.signal === signal
