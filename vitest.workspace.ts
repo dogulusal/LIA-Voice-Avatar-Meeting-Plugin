@@ -6,6 +6,7 @@ export default defineWorkspace([
       name: "unit",
       include: ["packages/core/tests/**/*.test.ts", "packages/ui/src/__tests__/**/*.test.tsx"],
       exclude: ["**/integration/**", "**/snapshot/**", "**/scenario/**"],
+      setupFiles: ["packages/ui/src/__tests__/setup.ts"],
     },
   },
   {
