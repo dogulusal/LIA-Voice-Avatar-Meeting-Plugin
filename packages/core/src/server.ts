@@ -72,20 +72,49 @@ export function createServer(scenario: ScenarioPayload) {
   const wss = new WebSocketServer({ server: httpServer });
   const bridge = new AvatarBridge(wss, store, clock);
 
+  const onListenError = (error: NodeJS.ErrnoException): void => {
+    if (error.code === "EADDRINUSE") {
+      logger.error(
+        { port: PORT },
+        "Port is already in use. Stop the running core server or set a different PORT environment variable."
+      );
+      process.exitCode = 1;
+      process.exit();
+      return;
+    }
+
+    logger.error({ error }, "Server failed to start");
+    process.exitCode = 1;
+    process.exit();
+  };
+
+  httpServer.on("error", onListenError);
+  wss.on("error", onListenError);
+
   let source = createTranscriptSource(clock, currentScenario.events);
 
-  tts.on("start", () => sm.dispatch("TTSStarted"));
-  tts.on("end", () => {
+  let currentTTSRequestId: string | null = null;
+
+  tts.on("start", ({ text, requestId }: { text: string; requestId: string }) => {
+    currentTTSRequestId = requestId;
+    sm.dispatch("TTSStarted");
+    bridge.broadcastState(sm.getState());
+    bridge.broadcastTTSSpeak(text, requestId);
+  });
+  tts.on("end", ({ requestId }: { requestId: string }) => {
     sm.dispatch("TTSEnded");
     bridge.broadcastState(sm.getState());
+    bridge.broadcastTTSEnd(requestId);
+    currentTTSRequestId = null;
   });
 
-  const hub = new TranscriptHub(new TranscriptNormalizer(), store, (seg) => {
+  function processTranscriptSegment(seg: { text: string; segmentId: string; speaker: string }): void {
     const trigger = detectTrigger(seg.text);
     if (trigger.matched) {
       sm.dispatch("TriggerMatched");
       bridge.broadcastState(sm.getState());
       tts.speak(buildMeetingIntro(currentScenario.meetingTopic));
+      return;
     }
 
     const signal = heuristic.analyze(seg);
@@ -102,6 +131,14 @@ export function createServer(scenario: ScenarioPayload) {
       }
       bridge.broadcastState(sm.getState());
     }
+  }
+
+  const hub = new TranscriptHub(new TranscriptNormalizer(), store, processTranscriptSegment);
+
+  // Handle live transcript from browser microphone
+  bridge.setLiveTranscriptHandler((text, speaker) => {
+    const segmentId = `live-${randomUUID()}`;
+    processTranscriptSegment({ text, segmentId, speaker: speaker || "user" });
   });
 
   async function startSource(): Promise<void> {

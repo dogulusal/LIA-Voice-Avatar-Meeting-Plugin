@@ -5,12 +5,20 @@ export function NoteList({ events }: { events: Event[] }) {
 
   return (
     <section>
-      <h3>Notes</h3>
-      {noteEvents.length === 0 && <p>No notes yet</p>}
+      <h3 style={{ margin: "0 0 12px", fontSize: 14, color: "#888", textTransform: "uppercase", letterSpacing: 1 }}>
+        📝 Notlar
+      </h3>
+      {noteEvents.length === 0 && <p style={{ color: "#666", fontSize: 13 }}>Henüz not yok</p>}
       {noteEvents.map((e, i) => (
-        <div key={i}>
-          <strong>{new Date(e.ts).toLocaleTimeString()}</strong>
-          <div>{String(e.payload.rawText ?? "")}</div>
+        <div key={i} style={{
+          padding: "8px 12px",
+          marginBottom: 6,
+          borderRadius: 8,
+          background: "rgba(216,90,48,0.08)",
+          border: "1px solid rgba(216,90,48,0.15)",
+        }}>
+          <span style={{ fontSize: 11, color: "#888" }}>{new Date(e.ts).toLocaleTimeString()}</span>
+          <div style={{ fontSize: 13, color: "#e0e0e0", marginTop: 2 }}>{String(e.payload.rawText ?? "")}</div>
         </div>
       ))}
     </section>
