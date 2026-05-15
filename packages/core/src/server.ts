@@ -14,20 +14,22 @@ import { buildMeetingIntro } from "./tts/MeetingIntroTemplate";
 import { AvatarBridge } from "./ws/AvatarBridge";
 import { logger } from "./logging/logger";
 import { randomUUID } from "node:crypto";
+import type { NoteTaken } from "./events/domain-events";
+import type { ScenarioEvent } from "@lia/scenarios/types";
 
 const PORT = Number(process.env.PORT ?? 8080);
 
-export function createServer(scenario: { meetingTopic: string; events: any[] }) {
+export function createServer(scenario: { meetingTopic: string; events: ScenarioEvent[] }) {
   const clock = new SystemClock();
   const store = new EventStore(clock);
-  const sm = new StateOrchestrator(store);
+  const sm = new StateOrchestrator(store, clock);
   const heuristic = new HeuristicEngine();
 
   const adapter = process.env.ELEVENLABS_API_KEY ? new ElevenLabsAdapter() : new MockTTSAdapter();
   const tts = new TTSService(adapter);
 
   const wss = new WebSocketServer({ port: PORT });
-  const bridge = new AvatarBridge(wss, store);
+  const bridge = new AvatarBridge(wss, store, clock);
 
   tts.on("start", () => sm.dispatch("TTSStarted"));
   tts.on("end", () => {
@@ -47,12 +49,13 @@ export function createServer(scenario: { meetingTopic: string; events: any[] }) 
     if (signal) {
       sm.dispatch(signal);
       if (signal === "NoteTakingDetected") {
-        store.appendWithTs({
+        store.appendWithTs<NoteTaken>({
           eventId: randomUUID(),
           correlationId: randomUUID(),
           type: "NOTE_TAKEN",
           payload: { rawText: seg.text, sourceSegmentId: seg.segmentId },
-        } as any);
+        });
+        bridge.broadcastNote(seg.text, seg.segmentId);
       }
       bridge.broadcastState(sm.getState());
     }

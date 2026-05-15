@@ -1,12 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { StateOrchestrator } from "../../src/state/StateOrchestrator";
 import { EventStore } from "../../src/events/EventStore";
 import { SystemClock } from "../../src/time/Clock";
 
 describe("StateOrchestrator", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   function createOrchestrator() {
-    const store = new EventStore(new SystemClock());
-    const sm = new StateOrchestrator(store);
+    const clock = new SystemClock();
+    const store = new EventStore(clock);
+    const sm = new StateOrchestrator(store, clock);
     return { sm, store };
   }
 
@@ -42,5 +46,25 @@ describe("StateOrchestrator", () => {
     sm.dispatch("TTSEnded");
     sm.dispatch("ThinkingDetected");
     expect(sm.getState()).toBe("THINKING");
+  });
+
+  it("auto-transitions THINKING -> LISTENING after 5000ms timeout", () => {
+    const { sm } = createOrchestrator();
+    sm.dispatch("TriggerMatched");
+    sm.dispatch("TTSEnded");
+    sm.dispatch("ThinkingDetected");
+    expect(sm.getState()).toBe("THINKING");
+    vi.advanceTimersByTime(5000);
+    expect(sm.getState()).toBe("LISTENING");
+  });
+
+  it("auto-transitions NOTE_TAKING -> LISTENING after 3000ms timeout", () => {
+    const { sm } = createOrchestrator();
+    sm.dispatch("TriggerMatched");
+    sm.dispatch("TTSEnded");
+    sm.dispatch("NoteTakingDetected");
+    expect(sm.getState()).toBe("NOTE_TAKING");
+    vi.advanceTimersByTime(3000);
+    expect(sm.getState()).toBe("LISTENING");
   });
 });

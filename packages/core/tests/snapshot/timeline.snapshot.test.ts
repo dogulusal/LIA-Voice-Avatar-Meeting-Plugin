@@ -15,7 +15,7 @@ describe("Timeline Snapshot", () => {
   it("01-happy-path produces stable event type sequence", async () => {
     const clock = new SystemClock();
     const store = new EventStore(clock);
-    const sm = new StateOrchestrator(store);
+    const sm = new StateOrchestrator(store, clock);
 
     const hub = new TranscriptHub(new TranscriptNormalizer(), store, (seg) => {
       const trigger = detectTrigger(seg.text);

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { EventStore } from "../events/EventStore";
+import type { TranscriptReceived } from "../events/domain-events";
 import type { TranscriptSegment } from "./TranscriptSource";
 import type { TranscriptNormalizer } from "./TranscriptNormalizer";
 
@@ -14,12 +15,12 @@ export class TranscriptHub {
     const normalized = this.normalizer.normalize(segment);
     if (!normalized) return;
 
-    this.store.appendWithTs({
+    this.store.appendWithTs<TranscriptReceived>({
       eventId: randomUUID(),
       correlationId: randomUUID(),
       type: "TranscriptReceived",
       payload: normalized,
-    } as any);
+    });
 
     this.onNormalized(normalized);
   }

@@ -11,6 +11,7 @@ import { TTSService } from "../../src/tts/TTSService";
 import { MockTTSAdapter } from "../../src/tts/MockTTSAdapter";
 import { buildMeetingIntro } from "../../src/tts/MeetingIntroTemplate";
 import { randomUUID } from "node:crypto";
+import type { NoteTaken } from "../../src/events/domain-events";
 import scenario from "../../../scenarios/01-happy-path.json";
 
 describe("E2E Flow", () => {
@@ -20,7 +21,7 @@ describe("E2E Flow", () => {
   it("full pipeline: trigger → tts → state transitions", async () => {
     const clock = new SystemClock();
     const store = new EventStore(clock);
-    const sm = new StateOrchestrator(store);
+    const sm = new StateOrchestrator(store, clock);
     const tts = new TTSService(new MockTTSAdapter());
     const heuristic = new HeuristicEngine();
 
@@ -38,12 +39,12 @@ describe("E2E Flow", () => {
       if (signal) {
         sm.dispatch(signal);
         if (signal === "NoteTakingDetected") {
-          store.appendWithTs({
+          store.appendWithTs<NoteTaken>({
             eventId: randomUUID(),
             correlationId: randomUUID(),
             type: "NOTE_TAKEN",
             payload: { rawText: seg.text, sourceSegmentId: seg.segmentId },
-          } as any);
+          });
         }
       }
     });

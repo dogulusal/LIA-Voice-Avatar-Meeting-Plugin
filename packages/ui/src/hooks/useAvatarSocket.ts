@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-type WSMessage = { v: number; type: string; ts: number; payload: { state: string } };
+type WSMessage = { v: number; type: string; ts: number; payload: Record<string, unknown> };
 
 export function useAvatarSocket(url = "ws://localhost:8080") {
   const [state, setState] = useState("IDLE");
@@ -21,9 +21,9 @@ export function useAvatarSocket(url = "ws://localhost:8080") {
       ws.onmessage = (e) => {
         const msg: WSMessage = JSON.parse(e.data);
         if (msg.type === "STATE_CHANGE") {
-          setState(msg.payload.state);
-          setEvents((prev) => [...prev.slice(-49), msg]);
+          setState((msg.payload as { state: string }).state);
         }
+        setEvents((prev) => [...prev.slice(-49), msg]);
       };
     };
 

@@ -7,8 +7,7 @@ export type Signal =
   | "ThinkingDetected"
   | "NoteTakingDetected"
   | "ThinkingTimeout"
-  | "NoteTakingTimeout"
-  | "Reset";
+  | "NoteTakingTimeout";
 
 export type Context = {
   currentState: State;
