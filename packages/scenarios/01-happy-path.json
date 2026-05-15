@@ -1,0 +1,13 @@
+{
+  "name": "01-happy-path",
+  "description": "Normal toplantı akışı: trigger → karşılama → soru → karar",
+  "meetingTopic": "Q3 sprint planı ve aksiyon dağılımı",
+  "expectedOutcome": "IDLE → SPEAKING → LISTENING → THINKING → NOTE_TAKING",
+  "tags": ["happy-path", "exact-match"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Ahmet", "text": "Merhaba herkese", "segmentId": "s1" } },
+    { "t": 2000, "type": "transcript", "payload": { "speaker": "Ayşe", "text": "Toplantıya başlıyoruz", "segmentId": "s2" } },
+    { "t": 8000, "type": "transcript", "payload": { "speaker": "Ahmet", "text": "LIA bu konuda ne düşünüyorsun?", "segmentId": "s3" } },
+    { "t": 15000, "type": "transcript", "payload": { "speaker": "Ayşe", "text": "Tamam kararlaştırdık bunu yapacağız", "segmentId": "s4" } }
+  ]
+}

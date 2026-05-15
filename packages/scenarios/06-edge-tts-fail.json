@@ -1,0 +1,12 @@
+{
+  "name": "06-edge-tts-fail",
+  "description": "Trigger eşleşir ama TTS başarısız olur senaryosu",
+  "meetingTopic": "Altyapı kesinti analizi",
+  "expectedOutcome": "IDLE → SPEAKING (TTS may fail externally)",
+  "tags": ["edge-case", "tts-fail", "exact-match"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Emre", "text": "Let's start", "segmentId": "s1" } },
+    { "t": 3000, "type": "transcript", "payload": { "speaker": "Elif", "text": "Sunucu kesintisi hakkında konuşalım", "segmentId": "s2" } },
+    { "t": 7000, "type": "transcript", "payload": { "speaker": "Emre", "text": "Root cause analizi bitti mi?", "segmentId": "s3" } }
+  ]
+}

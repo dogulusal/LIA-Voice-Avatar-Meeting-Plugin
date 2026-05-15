@@ -1,0 +1,12 @@
+{
+  "name": "04-question-to-lia",
+  "description": "Trigger sonrası LIA'ya doğrudan soru sorulur",
+  "meetingTopic": "Teknik borç analizi ve refactoring planı",
+  "expectedOutcome": "IDLE → SPEAKING",
+  "tags": ["question", "exact-match"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Can", "text": "Toplantıya başlıyoruz", "segmentId": "s1" } },
+    { "t": 5000, "type": "transcript", "payload": { "speaker": "Deniz", "text": "LIA geçen sprintin velocity raporu nedir?", "segmentId": "s2" } },
+    { "t": 10000, "type": "transcript", "payload": { "speaker": "Can", "text": "Teknik borç konusunu da ele alalım", "segmentId": "s3" } }
+  ]
+}

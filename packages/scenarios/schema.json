@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["name", "description", "meetingTopic", "expectedOutcome", "tags", "events"],
+  "properties": {
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "meetingTopic": { "type": "string" },
+    "expectedOutcome": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "type", "payload"],
+        "properties": {
+          "t": { "type": "integer", "minimum": 0 },
+          "type": { "const": "transcript" },
+          "payload": {
+            "type": "object",
+            "required": ["speaker", "text", "segmentId"],
+            "properties": {
+              "speaker": { "type": "string" },
+              "text": { "type": "string" },
+              "segmentId": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

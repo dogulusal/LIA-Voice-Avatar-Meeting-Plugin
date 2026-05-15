@@ -1,0 +1,12 @@
+{
+  "name": "07-fuzzy-trigger",
+  "description": "Yazım hatalı trigger ifadesi fuzzy matching ile eşleşir",
+  "meetingTopic": "Haftalık stand-up toplantısı",
+  "expectedOutcome": "IDLE → SPEAKING (via fuzzy match)",
+  "tags": ["fuzzy", "typo"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Kaan", "text": "Selam herkese", "segmentId": "s1" } },
+    { "t": 3000, "type": "transcript", "payload": { "speaker": "Melis", "text": "toplantiya basliyalim", "segmentId": "s2" } },
+    { "t": 8000, "type": "transcript", "payload": { "speaker": "Kaan", "text": "Dünkü task ilerlemesi nasıl", "segmentId": "s3" } }
+  ]
+}

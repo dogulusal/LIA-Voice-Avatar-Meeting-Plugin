@@ -1,0 +1,13 @@
+{
+  "name": "02-no-trigger",
+  "description": "Hiçbir trigger ifadesi kullanılmıyor, LIA sessiz kalmalı",
+  "meetingTopic": "Haftalık durum değerlendirmesi",
+  "expectedOutcome": "IDLE (no state change)",
+  "tags": ["negative", "no-trigger"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Mehmet", "text": "Günaydın arkadaşlar", "segmentId": "s1" } },
+    { "t": 3000, "type": "transcript", "payload": { "speaker": "Zeynep", "text": "Bugünkü gündem maddelerini konuşalım", "segmentId": "s2" } },
+    { "t": 7000, "type": "transcript", "payload": { "speaker": "Mehmet", "text": "İlk konu bütçe revizyonu", "segmentId": "s3" } },
+    { "t": 12000, "type": "transcript", "payload": { "speaker": "Zeynep", "text": "Tamam bütçeyi onaylıyorum", "segmentId": "s4" } }
+  ]
+}

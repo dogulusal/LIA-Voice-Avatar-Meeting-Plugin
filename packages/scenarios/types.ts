@@ -11,6 +11,7 @@ export type ScenarioEvent = {
 export type Scenario = {
   name: string;
   description: string;
+  meetingTopic: string;
   expectedOutcome: string;
   tags: string[];
   events: ScenarioEvent[];

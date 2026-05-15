@@ -1,0 +1,13 @@
+{
+  "name": "05-decision-made",
+  "description": "Trigger sonrası karar ifadesi ve aksiyon belirlenir",
+  "meetingTopic": "Müşteri geri bildirim değerlendirmesi",
+  "expectedOutcome": "IDLE → SPEAKING",
+  "tags": ["decision", "exact-match"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Selin", "text": "Toplantı başlasın", "segmentId": "s1" } },
+    { "t": 4000, "type": "transcript", "payload": { "speaker": "Burak", "text": "Müşteri geri bildirimlerini inceledim", "segmentId": "s2" } },
+    { "t": 9000, "type": "transcript", "payload": { "speaker": "Selin", "text": "Karar verdik bu özelliği ekliyoruz", "segmentId": "s3" } },
+    { "t": 13000, "type": "transcript", "payload": { "speaker": "Burak", "text": "Aksiyon olarak Selin tasarımı hazırlayacak", "segmentId": "s4" } }
+  ]
+}

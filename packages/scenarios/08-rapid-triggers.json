@@ -1,0 +1,13 @@
+{
+  "name": "08-rapid-triggers",
+  "description": "Arka arkaya tekrarlanan trigger ifadeleri cooldown/guard kontrolü",
+  "meetingTopic": "Acil durum toplantısı",
+  "expectedOutcome": "IDLE → SPEAKING (subsequent triggers guarded)",
+  "tags": ["rapid-trigger", "cooldown", "guard"],
+  "events": [
+    { "t": 0, "type": "transcript", "payload": { "speaker": "Yusuf", "text": "Toplantıya başlıyoruz", "segmentId": "s1" } },
+    { "t": 1000, "type": "transcript", "payload": { "speaker": "Ece", "text": "Hadi başlayalım", "segmentId": "s2" } },
+    { "t": 2000, "type": "transcript", "payload": { "speaker": "Yusuf", "text": "Toplantı başlasın", "segmentId": "s3" } },
+    { "t": 5000, "type": "transcript", "payload": { "speaker": "Ece", "text": "Acil konuyu ele alalım", "segmentId": "s4" } }
+  ]
+}
