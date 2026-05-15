@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Timeline Snapshot > 01-happy-path produces stable event type sequence 1`] = `
+[
+  "TranscriptReceived",
+  "TranscriptReceived",
+  "StateTransitioned",
+  "TranscriptReceived",
+  "TranscriptReceived",
+]
+`;
