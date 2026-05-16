@@ -67,4 +67,19 @@ describe("StateOrchestrator", () => {
     vi.advanceTimersByTime(3000);
     expect(sm.getState()).toBe("LISTENING");
   });
+
+  it("transitions IDLE -> LISTENING on MicActivated", () => {
+    const { sm } = createOrchestrator();
+    expect(sm.getState()).toBe("IDLE");
+    sm.dispatch("MicActivated");
+    expect(sm.getState()).toBe("LISTENING");
+  });
+
+  it("transitions SPEAKING -> LISTENING on BargeInDetected", () => {
+    const { sm } = createOrchestrator();
+    sm.dispatch("TriggerMatched");
+    expect(sm.getState()).toBe("SPEAKING");
+    sm.dispatch("BargeInDetected");
+    expect(sm.getState()).toBe("LISTENING");
+  });
 });

@@ -33,4 +33,35 @@ describe("TTSService", () => {
     expect(startCount).toBe(1);
     vi.useRealTimers();
   });
+
+  it("abort() emits end event and stops speaking", async () => {
+    vi.useFakeTimers();
+    const tts = new TTSService(new MockTTSAdapter());
+    const events: string[] = [];
+    tts.on("start", () => events.push("start"));
+    tts.on("end", () => events.push("end"));
+
+    const promise = tts.speak("Long speech about the meeting");
+    // abort before TTS finishes
+    tts.abort();
+    expect(tts.isSpeaking()).toBe(false);
+
+    await vi.runAllTimersAsync();
+    await promise;
+
+    expect(events).toContain("start");
+    expect(events).toContain("end");
+    vi.useRealTimers();
+  });
+
+  it("MockTTSAdapter.abort() clears timeout", async () => {
+    vi.useFakeTimers();
+    const adapter = new MockTTSAdapter();
+    const promise = adapter.synthesize("Hello");
+    adapter.abort();
+
+    const result = await promise;
+    expect(result.durationMs).toBe(0);
+    vi.useRealTimers();
+  });
 });

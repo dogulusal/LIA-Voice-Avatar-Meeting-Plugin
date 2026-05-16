@@ -4,10 +4,16 @@ export type Signal =
   | "TriggerMatched"
   | "TTSStarted"
   | "TTSEnded"
+  | "TTSEndedToThinking"
+  | "TTSEndedToNoteTaking"
+  | "TTSEndedToIdle"
   | "ThinkingDetected"
   | "NoteTakingDetected"
+  | "MeetingEndDetected"
   | "ThinkingTimeout"
-  | "NoteTakingTimeout";
+  | "NoteTakingTimeout"
+  | "MicActivated"
+  | "BargeInDetected";
 
 export type Context = {
   currentState: State;

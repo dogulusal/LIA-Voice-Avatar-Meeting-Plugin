@@ -1,6 +1,7 @@
 {
   "name": "05-decision-made",
   "description": "Trigger sonrası karar ifadesi ve aksiyon belirlenir",
+  "descriptionTr": "Tetikleme sonrası karar ifadesi ve aksiyon belirlenir",
   "meetingTopic": "Müşteri geri bildirim değerlendirmesi",
   "expectedOutcome": "IDLE → SPEAKING",
   "tags": ["decision", "exact-match"],

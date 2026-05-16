@@ -1,6 +1,7 @@
 {
   "name": "03-late-trigger",
   "description": "Trigger geç gelir (t=15000), önceki konuşmalar IDLE kalır",
+  "descriptionTr": "Tetikleme geç gelir (t=15000), önceki konuşmalar IDLE kalır",
   "meetingTopic": "Ürün lansmanı planlama toplantısı",
   "expectedOutcome": "IDLE (until t=15000) → SPEAKING",
   "tags": ["late-trigger", "exact-match"],

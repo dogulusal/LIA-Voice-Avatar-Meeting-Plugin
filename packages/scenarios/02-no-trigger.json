@@ -1,6 +1,7 @@
 {
   "name": "02-no-trigger",
   "description": "Hiçbir trigger ifadesi kullanılmıyor, LIA sessiz kalmalı",
+  "descriptionTr": "Hiçbir tetikleme ifadesi kullanılmıyor, LIA sessiz kalmalı",
   "meetingTopic": "Haftalık durum değerlendirmesi",
   "expectedOutcome": "IDLE (no state change)",
   "tags": ["negative", "no-trigger"],

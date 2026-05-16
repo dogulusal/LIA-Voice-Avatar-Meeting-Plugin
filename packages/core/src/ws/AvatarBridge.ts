@@ -105,4 +105,19 @@ export class AvatarBridge {
       }
     }
   }
+
+  broadcastTTSAbort(): void {
+    const message = JSON.stringify({
+      v: PROTOCOL_VERSION,
+      type: "TTS_ABORT",
+      ts: this.clock.now(),
+      payload: {},
+    });
+
+    for (const client of this.wss.clients) {
+      if (client.readyState === 1) {
+        client.send(message);
+      }
+    }
+  }
 }

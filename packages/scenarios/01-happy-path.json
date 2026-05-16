@@ -1,6 +1,7 @@
 {
   "name": "01-happy-path",
   "description": "Normal toplantı akışı: trigger → karşılama → soru → karar",
+  "descriptionTr": "Normal toplantı akışı: tetikleme → selamlama → soru → karar",
   "meetingTopic": "Q3 sprint planı ve aksiyon dağılımı",
   "expectedOutcome": "IDLE → SPEAKING → LISTENING → THINKING → NOTE_TAKING",
   "tags": ["happy-path", "exact-match"],

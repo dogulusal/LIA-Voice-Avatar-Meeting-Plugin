@@ -4,12 +4,20 @@ type WSMessage = { v: number; type: string; ts: number; payload: Record<string, 
 
 type TTSRequest = { text: string; requestId: string };
 
-export function useAvatarSocket(url = "ws://localhost:8080") {
+type AvatarSocketOptions = {
+  url?: string;
+  onAbort?: () => void;
+};
+
+export function useAvatarSocket(options: AvatarSocketOptions = {}) {
+  const { url = "ws://localhost:8080", onAbort } = options;
   const [state, setState] = useState("IDLE");
   const [events, setEvents] = useState<WSMessage[]>([]);
   const [connected, setConnected] = useState(false);
   const [pendingTTS, setPendingTTS] = useState<TTSRequest | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const onAbortRef = useRef(onAbort);
+  onAbortRef.current = onAbort;
 
   useEffect(() => {
     const connect = () => {
@@ -35,6 +43,11 @@ export function useAvatarSocket(url = "ws://localhost:8080") {
 
         if (msg.type === "TTS_END") {
           setPendingTTS(null);
+        }
+
+        if (msg.type === "TTS_ABORT") {
+          setPendingTTS(null);
+          onAbortRef.current?.();
         }
 
         setEvents((prev) => [...prev.slice(-49), msg]);

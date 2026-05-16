@@ -1,6 +1,7 @@
 {
   "name": "07-fuzzy-trigger",
   "description": "Yazım hatalı trigger ifadesi fuzzy matching ile eşleşir",
+  "descriptionTr": "Yazım hatalı tetikleme ifadesi bulanık eşleştirme ile algılanır",
   "meetingTopic": "Haftalık stand-up toplantısı",
   "expectedOutcome": "IDLE → SPEAKING (via fuzzy match)",
   "tags": ["fuzzy", "typo"],

@@ -11,19 +11,26 @@ import { LiveTranscript } from "./components/LiveTranscript";
 const CORE_API_BASE = "http://localhost:8080";
 
 export default function App() {
-  const { state, events, connected, pendingTTS, clearPendingTTS, sendLiveTranscript } = useAvatarSocket();
-  const { speak, isSpeaking, audioLevel } = useSpeechSynthesis();
+  const { speak, cancel, isSpeaking, audioLevel } = useSpeechSynthesis();
+  const { state, events, connected, pendingTTS, clearPendingTTS, sendLiveTranscript } = useAvatarSocket({
+    onAbort: cancel,
+  });
   const [liveLines, setLiveLines] = useState<string[]>([]);
+  const [manualTranscript, setManualTranscript] = useState("");
+
+  // Effective state: keep SPEAKING visually until browser speech actually ends
+  const effectiveState = (isSpeaking && state !== "SPEAKING") ? "SPEAKING" : state;
 
   const handleTranscript = useCallback((text: string) => {
     setLiveLines((prev) => [...prev.slice(-19), text]);
     sendLiveTranscript(text);
   }, [sendLiveTranscript]);
 
-  const { isListening, supported: micSupported, toggle: toggleMic } = useSpeechRecognition(handleTranscript);
+  const { isListening, supported: micSupported, toggle: toggleMic, error: micError, interimText } = useSpeechRecognition(handleTranscript);
 
   const [selectedScenario, setSelectedScenario] = useState("01-happy-path");
   const [playing, setPlaying] = useState(false);
+  const [liveStarting, setLiveStarting] = useState(false);
   const [status, setStatus] = useState<string>("");
 
   // When backend sends TTS_SPEAK, play it via browser speech synthesis
@@ -55,6 +62,43 @@ export default function App() {
       setStatus(error instanceof Error ? error.message : "Senaryo başlatılamadı");
     } finally {
       setPlaying(false);
+    }
+  }
+
+  function sendManualTranscript(): void {
+    const text = manualTranscript.trim();
+    if (!text) return;
+    handleTranscript(text);
+    setManualTranscript("");
+  }
+
+  async function handleLiveMode(name: string): Promise<void> {
+    setLiveStarting(true);
+    setStatus("");
+    setLiveLines([]);
+
+    try {
+      const response = await fetch(`${CORE_API_BASE}/api/live/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario: name }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json() as { error?: string };
+        throw new Error(err.error ?? "Live mode başlatılamadı");
+      }
+
+      const data = await response.json() as { meetingTopic?: string };
+      setStatus(`Canlı mod başladı — dinleniyor (${data.meetingTopic ?? name})`);
+
+      if (!isListening) {
+        void toggleMic();
+      }
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Hata oluştu");
+    } finally {
+      setLiveStarting(false);
     }
   }
 
@@ -116,27 +160,28 @@ export default function App() {
             </div>
 
             {/* Microphone toggle */}
-            {micSupported && (
-              <button
-                onClick={toggleMic}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "8px 16px",
-                  borderRadius: 20,
-                  border: `1px solid ${isListening ? "rgba(220,38,38,0.5)" : "rgba(29,158,117,0.5)"}`,
-                  background: isListening ? "rgba(220,38,38,0.15)" : "rgba(29,158,117,0.15)",
-                  color: isListening ? "#f87171" : "#6ee7b7",
-                  cursor: "pointer",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  transition: "all 0.2s ease",
-                }}
-              >
-                {isListening ? "🔴 Mikrofon Kapat" : "🎙️ Mikrofon Aç"}
-              </button>
-            )}
+            <button
+              onClick={() => { void toggleMic(); }}
+              disabled={!micSupported}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 16px",
+                borderRadius: 20,
+                border: `1px solid ${isListening ? "rgba(220,38,38,0.5)" : "rgba(29,158,117,0.5)"}`,
+                background: isListening ? "rgba(220,38,38,0.15)" : "rgba(29,158,117,0.15)",
+                color: isListening ? "#f87171" : "#6ee7b7",
+                cursor: micSupported ? "pointer" : "not-allowed",
+                opacity: micSupported ? 1 : 0.55,
+                fontSize: 13,
+                fontWeight: 600,
+                transition: "all 0.2s ease",
+              }}
+              title={micSupported ? "Mikrofon dinlemeyi aç/kapat" : "Tarayıcınız SpeechRecognition API desteklemiyor"}
+            >
+              {!micSupported ? "Mikrofon Desteklenmiyor" : isListening ? "🔴 Mikrofon Kapat" : "🎙️ Mikrofon Aç"}
+            </button>
           </div>
         </header>
 
@@ -149,13 +194,13 @@ export default function App() {
           {/* Left column - Avatar */}
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <AvatarScene
-              state={state}
+              state={effectiveState}
               isSpeaking={isSpeaking}
               audioLevel={audioLevel}
             />
 
             {/* Live transcript */}
-            <LiveTranscript lines={liveLines} />
+            <LiveTranscript lines={interimText ? [...liveLines, `💬 ${interimText}...`] : liveLines} />
           </div>
 
           {/* Right column - Controls & Info */}
@@ -174,18 +219,100 @@ export default function App() {
                 selected={selectedScenario}
                 onSelect={setSelectedScenario}
                 onPlay={playScenario}
+                onLiveMode={handleLiveMode}
                 playing={playing}
+                liveStarting={liveStarting}
               />
               {status && (
                 <p style={{
                   marginTop: 8,
                   fontSize: 12,
-                  color: status.startsWith("Senaryo başlatıldı") ? "#6ee7b7" : "#f87171",
+                  color: (status.startsWith("Senaryo başlatıldı") || status.startsWith("Canlı mod başladı")) ? "#6ee7b7" : "#f87171",
                   padding: "6px 12px",
                   borderRadius: 8,
-                  background: status.startsWith("Senaryo başlatıldı") ? "rgba(29,158,117,0.1)" : "rgba(220,38,38,0.1)",
+                  background: (status.startsWith("Senaryo başlatıldı") || status.startsWith("Canlı mod başladı")) ? "rgba(29,158,117,0.1)" : "rgba(220,38,38,0.1)",
                 }}>{status}</p>
               )}
+
+              {!connected && (
+                <p style={{
+                  marginTop: 8,
+                  fontSize: 12,
+                  color: "#f87171",
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  background: "rgba(220,38,38,0.1)",
+                }}>
+                  Core sunucusu bağlı değil. Önce dev:core çalışmalı.
+                </p>
+              )}
+
+              {!micSupported && (
+                <p style={{
+                  marginTop: 8,
+                  fontSize: 12,
+                  color: "#fbbf24",
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  background: "rgba(251,191,36,0.12)",
+                }}>
+                  Bu tarayıcı canlı ses tanıma desteklemiyor. Chrome/Edge kullan veya aşağıdan test metni gönder.
+                </p>
+              )}
+
+              {micError && (
+                <p style={{
+                  marginTop: 8,
+                  fontSize: 12,
+                  color: "#f87171",
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  background: "rgba(220,38,38,0.1)",
+                }}>
+                  Mikrofon hatası: {micError}
+                </p>
+              )}
+
+              <div style={{
+                marginTop: 12,
+                display: "flex",
+                gap: 8,
+              }}>
+                <input
+                  value={manualTranscript}
+                  onChange={(e) => setManualTranscript(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendManualTranscript();
+                  }}
+                  placeholder="Canlı transcript test metni"
+                  style={{
+                    flex: 1,
+                    borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    background: "rgba(255,255,255,0.06)",
+                    color: "#e0e0e0",
+                    padding: "10px 12px",
+                    fontSize: 13,
+                  }}
+                />
+                <button
+                  onClick={sendManualTranscript}
+                  disabled={!manualTranscript.trim()}
+                  style={{
+                    borderRadius: 10,
+                    border: "1px solid rgba(103,232,249,0.45)",
+                    background: "rgba(103,232,249,0.14)",
+                    color: "#67e8f9",
+                    padding: "10px 14px",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: manualTranscript.trim() ? "pointer" : "not-allowed",
+                    opacity: manualTranscript.trim() ? 1 : 0.6,
+                  }}
+                >
+                  Canlı Metin Gönder
+                </button>
+              </div>
             </div>
 
             {/* Notes panel */}

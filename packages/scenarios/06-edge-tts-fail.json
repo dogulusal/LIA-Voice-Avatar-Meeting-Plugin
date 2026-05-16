@@ -1,6 +1,7 @@
 {
   "name": "06-edge-tts-fail",
   "description": "Trigger eşleşir ama TTS başarısız olur senaryosu",
+  "descriptionTr": "Tetikleme eşleşir ama TTS başarısız olur senaryosu",
   "meetingTopic": "Altyapı kesinti analizi",
   "expectedOutcome": "IDLE → SPEAKING (TTS may fail externally)",
   "tags": ["edge-case", "tts-fail", "exact-match"],

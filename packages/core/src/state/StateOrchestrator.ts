@@ -4,8 +4,8 @@ import type { Clock } from "../time/Clock";
 import type { Context, Signal, State } from "./types";
 import { TRANSITIONS } from "./transitions";
 
-const THINKING_TIMEOUT_MS = 5000;
-const NOTE_TAKING_TIMEOUT_MS = 3000;
+const THINKING_TIMEOUT_MS = 15_000;
+const NOTE_TAKING_TIMEOUT_MS = 15_000;
 
 export class StateOrchestrator {
   private ctx: Context = {

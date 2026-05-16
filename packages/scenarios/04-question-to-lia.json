@@ -1,6 +1,7 @@
 {
   "name": "04-question-to-lia",
   "description": "Trigger sonrası LIA'ya doğrudan soru sorulur",
+  "descriptionTr": "Tetikleme sonrası LIA'ya doğrudan soru sorulur",
   "meetingTopic": "Teknik borç analizi ve refactoring planı",
   "expectedOutcome": "IDLE → SPEAKING",
   "tags": ["question", "exact-match"],

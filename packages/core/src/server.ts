@@ -15,7 +15,7 @@ import { AvatarBridge } from "./ws/AvatarBridge";
 import { logger } from "./logging/logger";
 import { randomUUID } from "node:crypto";
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { NoteTaken } from "./events/domain-events";
@@ -94,14 +94,63 @@ export function createServer(scenario: ScenarioPayload) {
   let source = createTranscriptSource(clock, currentScenario.events);
 
   let currentTTSRequestId: string | null = null;
+  let lastBargeInTs: number = 0;
+  let postTTSState: "THINKING" | "NOTE_TAKING" | "IDLE" | null = null;
+  let stateExitTimer: ReturnType<typeof setTimeout> | null = null;
+  const BARGEIN_COOLDOWN_MS = 2000;
+  const STATE_EXIT_DELAY_MS = 3000;
 
   tts.on("start", ({ text, requestId }: { text: string; requestId: string }) => {
     currentTTSRequestId = requestId;
+    // Clear any pending state exit timer when TTS starts (transition will clear SM timeout too)
+    if (stateExitTimer) {
+      clearTimeout(stateExitTimer);
+      stateExitTimer = null;
+    }
     sm.dispatch("TTSStarted");
     bridge.broadcastState(sm.getState());
     bridge.broadcastTTSSpeak(text, requestId);
   });
   tts.on("end", ({ requestId }: { requestId: string }) => {
+    if (postTTSState === "THINKING") {
+      sm.dispatch("TTSEndedToThinking");
+      postTTSState = null;
+      bridge.broadcastState(sm.getState());
+      bridge.broadcastTTSEnd(requestId);
+      currentTTSRequestId = null;
+      // Schedule exit speech after 3 seconds in THINKING state
+      stateExitTimer = setTimeout(() => {
+        stateExitTimer = null;
+        if (sm.getState() === "THINKING") {
+          tts.speak("Bu konu hakkında aklıma hiçbir şey gelmedi.");
+        }
+      }, STATE_EXIT_DELAY_MS);
+      return;
+    }
+    if (postTTSState === "NOTE_TAKING") {
+      sm.dispatch("TTSEndedToNoteTaking");
+      postTTSState = null;
+      bridge.broadcastState(sm.getState());
+      bridge.broadcastTTSEnd(requestId);
+      currentTTSRequestId = null;
+      // Schedule exit speech after 3 seconds in NOTE_TAKING state
+      stateExitTimer = setTimeout(() => {
+        stateExitTimer = null;
+        if (sm.getState() === "NOTE_TAKING") {
+          tts.speak("Notlarımı aldım, devam edebiliriz.");
+        }
+      }, STATE_EXIT_DELAY_MS);
+      return;
+    }
+    if (postTTSState === "IDLE") {
+      sm.dispatch("TTSEndedToIdle");
+      postTTSState = null;
+      bridge.broadcastState(sm.getState());
+      bridge.broadcastTTSEnd(requestId);
+      currentTTSRequestId = null;
+      logger.info("Meeting ended — returned to IDLE");
+      return;
+    }
     sm.dispatch("TTSEnded");
     bridge.broadcastState(sm.getState());
     bridge.broadcastTTSEnd(requestId);
@@ -109,6 +158,22 @@ export function createServer(scenario: ScenarioPayload) {
   });
 
   function processTranscriptSegment(seg: { text: string; segmentId: string; speaker: string }): void {
+    // Barge-in detection: if LIA is speaking and someone says "lia", interrupt
+    if (sm.getState() === "SPEAKING" && /\blia\b/i.test(seg.text)) {
+      const now = clock.now();
+      if (now - lastBargeInTs < BARGEIN_COOLDOWN_MS) {
+        return; // Cooldown active — ignore
+      }
+      lastBargeInTs = now;
+
+      sm.dispatch("BargeInDetected");
+      currentTTSRequestId = null;
+      tts.abort();
+      bridge.broadcastTTSAbort();
+      bridge.broadcastState(sm.getState());
+      return;
+    }
+
     const trigger = detectTrigger(seg.text);
     if (trigger.matched) {
       sm.dispatch("TriggerMatched");
@@ -119,8 +184,22 @@ export function createServer(scenario: ScenarioPayload) {
 
     const signal = heuristic.analyze(seg);
     if (signal) {
-      sm.dispatch(signal);
+      if (signal === "MeetingEndDetected") {
+        // Speak farewell, then transition to IDLE after TTS ends
+        postTTSState = "IDLE";
+        tts.speak("Tamam, toplantıyı bitiriyorum. Herkese iyi günler, görüşmek üzere!");
+        return;
+      }
+
+      if (signal === "ThinkingDetected") {
+        // Speak first, then transition to THINKING after TTS ends
+        postTTSState = "THINKING";
+        tts.speak("Düşünmek için biraz zamana ihtiyacım var.");
+        return;
+      }
+
       if (signal === "NoteTakingDetected") {
+        // Store note immediately
         store.appendWithTs<NoteTaken>({
           eventId: randomUUID(),
           correlationId: randomUUID(),
@@ -128,7 +207,13 @@ export function createServer(scenario: ScenarioPayload) {
           payload: { rawText: seg.text, sourceSegmentId: seg.segmentId },
         });
         bridge.broadcastNote(seg.text, seg.segmentId);
+        // Speak first, then transition to NOTE_TAKING after TTS ends
+        postTTSState = "NOTE_TAKING";
+        tts.speak("Hemen not alıyorum.");
+        return;
       }
+
+      sm.dispatch(signal);
       bridge.broadcastState(sm.getState());
     }
   }
@@ -191,6 +276,81 @@ export function createServer(scenario: ScenarioPayload) {
       } catch (error) {
         logger.warn({ error }, "Failed to replay scenario");
         sendJson(res, 400, { ok: false, error: "Failed to start scenario" });
+      }
+      return;
+    }
+
+    if (method === "POST" && reqUrl.startsWith("/api/live/start")) {
+      try {
+        const body = await readBody(req);
+        const parsed = body ? (JSON.parse(body) as { scenario?: string }) : {};
+        const scenarioName = parsed.scenario;
+
+        if (!scenarioName) {
+          sendJson(res, 400, { ok: false, error: "scenario is required" });
+          return;
+        }
+
+        const nextScenario = await loadScenarioByName(scenarioName);
+
+        await source.stop();
+        store.clear();
+        sm.reset();
+
+        currentScenario = nextScenario;
+        currentTTSRequestId = null;
+
+        source = createTranscriptSource(clock, []);
+
+        sm.dispatch("MicActivated");
+        bridge.broadcastState(sm.getState());
+
+        sendJson(res, 200, {
+          ok: true,
+          scenario: scenarioName,
+          meetingTopic: nextScenario.meetingTopic,
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("ENOENT")) {
+          sendJson(res, 404, { ok: false, error: "Scenario not found" });
+        } else {
+          logger.warn({ error }, "Failed to start live mode");
+          sendJson(res, 500, { ok: false, error: "Internal server error" });
+        }
+      }
+      return;
+    }
+
+    if (method === "GET" && reqUrl === "/api/scenarios") {
+      try {
+        const scenariosDir = new URL("../../../packages/scenarios", import.meta.url);
+        const files = await readdir(scenariosDir);
+
+        const scenarios = await Promise.all(
+          files
+            .filter((f) => f.endsWith(".json") && /^\d{2}-/.test(f))
+            .sort()
+            .map(async (f) => {
+              const filePath = new URL(f, scenariosDir + "/");
+              const data = JSON.parse(await readFile(filePath, "utf8")) as {
+                name?: string;
+                description?: string;
+                descriptionTr?: string;
+              };
+              const id = f.replace(".json", "");
+              return {
+                id,
+                name: data.name ?? id,
+                description: data.description ?? "",
+                descriptionTr: data.descriptionTr ?? data.description ?? "",
+              };
+            })
+        );
+
+        sendJson(res, 200, { ok: true, scenarios });
+      } catch (error) {
+        logger.warn({ error }, "Failed to load scenarios");
+        sendJson(res, 500, { ok: false, error: "Failed to load scenarios" });
       }
       return;
     }

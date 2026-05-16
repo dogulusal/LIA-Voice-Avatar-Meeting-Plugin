@@ -461,7 +461,7 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
           borderRadius: "50%",
           background: glowColor,
           boxShadow: `0 0 8px ${glowColor}`,
-        }} className={isSpeaking || state === "THINKING" ? "pulse-dot" : ""} />
+        }} className={isSpeaking || state === "THINKING" || state === "NOTE_TAKING" ? "pulse-dot" : state === "LISTENING" ? "listening-dot" : ""} />
         <span style={{
           color: "#e0e0e0",
           fontSize: 12,
@@ -502,6 +502,82 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
         </div>
       )}
 
+      {/* Listening indicator - sound wave rings */}
+      {state === "LISTENING" && !isSpeaking && (
+        <div style={{
+          position: "absolute",
+          bottom: 50,
+          left: "50%",
+          transform: "translateX(-50%)",
+          display: "flex",
+          alignItems: "center",
+          gap: 4,
+          zIndex: 2,
+        }}>
+          <div className="listening-wave" style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+          }}>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className="listening-bar"
+                style={{
+                  width: 3,
+                  height: 8,
+                  background: "rgba(29,158,117,0.8)",
+                  borderRadius: 2,
+                  animationDelay: `${i * 0.15}s`,
+                }}
+              />
+            ))}
+          </div>
+          <span style={{ fontSize: 14, marginLeft: 4 }}>👂</span>
+        </div>
+      )}
+
+      {/* Thinking indicator - thought dots (above head) */}
+      {state === "THINKING" && (
+        <div style={{
+          position: "absolute",
+          top: 12,
+          left: "50%",
+          transform: "translateX(-50%)",
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          zIndex: 2,
+          padding: "5px 14px",
+          background: "rgba(186,117,23,0.2)",
+          borderRadius: 16,
+          border: "1px solid rgba(186,117,23,0.4)",
+        }}>
+          <span style={{ fontSize: 16 }}>💭</span>
+          <div className="thinking-dots" style={{ display: "flex", gap: 4 }}>
+            <div className="thinking-dot" style={{ width: 6, height: 6, borderRadius: "50%", background: "#f59e0b", animationDelay: "0s" }} />
+            <div className="thinking-dot" style={{ width: 6, height: 6, borderRadius: "50%", background: "#f59e0b", animationDelay: "0.3s" }} />
+            <div className="thinking-dot" style={{ width: 6, height: 6, borderRadius: "50%", background: "#f59e0b", animationDelay: "0.6s" }} />
+          </div>
+        </div>
+      )}
+
+      {/* Note-taking indicator */}
+      {state === "NOTE_TAKING" && (
+        <div style={{
+          position: "absolute",
+          bottom: 50,
+          left: "50%",
+          transform: "translateX(-50%)",
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          zIndex: 2,
+        }}>
+          <span className="note-icon" style={{ fontSize: 18 }}>✍️</span>
+        </div>
+      )}
+
       <style>{`
         .avatar-breathing {
           animation: breathe 3s ease-in-out infinite;
@@ -520,6 +596,18 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
         }
         .pulse-dot {
           animation: pulseDot 1s ease-in-out infinite;
+        }
+        .listening-dot {
+          animation: listenPulse 1.5s ease-in-out infinite;
+        }
+        .listening-bar {
+          animation: listenBar 1.2s ease-in-out infinite;
+        }
+        .thinking-dot {
+          animation: thinkDot 1.4s ease-in-out infinite;
+        }
+        .note-icon {
+          animation: noteWrite 0.8s ease-in-out infinite;
         }
 
         @keyframes breathe {
@@ -548,6 +636,23 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
         @keyframes pulseDot {
           0%, 100% { opacity: 1; transform: scale(1); }
           50% { opacity: 0.5; transform: scale(1.5); }
+        }
+        @keyframes listenPulse {
+          0%, 100% { opacity: 0.6; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.3); }
+        }
+        @keyframes listenBar {
+          0%, 100% { height: 4px; opacity: 0.4; }
+          50% { height: 16px; opacity: 1; }
+        }
+        @keyframes thinkDot {
+          0%, 100% { opacity: 0.3; transform: translateY(0); }
+          50% { opacity: 1; transform: translateY(-4px); }
+        }
+        @keyframes noteWrite {
+          0%, 100% { transform: rotate(0deg); }
+          25% { transform: rotate(-10deg); }
+          75% { transform: rotate(10deg); }
         }
       `}</style>
     </div>
