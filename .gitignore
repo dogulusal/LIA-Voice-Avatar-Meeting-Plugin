@@ -3,3 +3,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .env
+
+# Internal planning and agent tooling – not part of the public codebase
+docs/
+.agent/
