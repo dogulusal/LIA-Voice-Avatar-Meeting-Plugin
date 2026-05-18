@@ -6,6 +6,7 @@ interface AvatarSceneProps {
   state: string;
   isSpeaking: boolean;
   audioLevel: number; // 0-1
+  isFarewell?: boolean;
 }
 
 const STATE_GLOW: Record<string, string> = {
@@ -130,7 +131,7 @@ function useNeuralParticles(
   }, [canvasRef, state, audioLevel]);
 }
 
-export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps) {
+export function AvatarScene({ state, isSpeaking, audioLevel, isFarewell = false }: AvatarSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useNeuralParticles(canvasRef, state, audioLevel);
 
@@ -144,6 +145,7 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
   const breathingClass = state === "IDLE" ? "avatar-breathing" : "";
   const speakingClass = isSpeaking ? "avatar-speaking" : "";
   const thinkingClass = state === "THINKING" ? "avatar-thinking" : "";
+  const listeningNodClass = state === "LISTENING" ? "avatar-listening-nod" : "";
 
   return (
     <div style={{
@@ -170,7 +172,7 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
 
       {/* Avatar container */}
       <div
-        className={`${breathingClass} ${speakingClass} ${thinkingClass}`}
+        className={`${breathingClass} ${speakingClass} ${thinkingClass} ${listeningNodClass}`}
         style={{
           position: "absolute",
           inset: 0,
@@ -437,6 +439,19 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
             📝
           </div>
         )}
+
+        {/* Waving hand on farewell */}
+        {isFarewell && (
+          <div className="wave-hand" style={{
+            position: "absolute",
+            bottom: 55,
+            right: 65,
+            fontSize: 32,
+            transformOrigin: "70% 70%",
+          }}>
+            👋
+          </div>
+        )}
       </div>
 
       {/* State indicator ring */}
@@ -594,6 +609,12 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
         .note-taking-hand {
           animation: writeNote 1s ease-in-out infinite;
         }
+        .avatar-listening-nod {
+          animation: listenNod 3s ease-in-out infinite;
+        }
+        .wave-hand {
+          animation: waveHand 0.8s ease-in-out infinite;
+        }
         .pulse-dot {
           animation: pulseDot 1s ease-in-out infinite;
         }
@@ -632,6 +653,22 @@ export function AvatarScene({ state, isSpeaking, audioLevel }: AvatarSceneProps)
           25% { transform: translate(5px, -2px) rotate(5deg); }
           50% { transform: translate(10px, 0) rotate(0deg); }
           75% { transform: translate(5px, 2px) rotate(-5deg); }
+        }
+        @keyframes listenNod {
+          0%, 40%, 100% { transform: translateY(0) rotate(0deg); }
+          45% { transform: translateY(4px) rotate(2deg); }
+          50% { transform: translateY(0) rotate(0deg); }
+          55% { transform: translateY(3px) rotate(1deg); }
+          60% { transform: translateY(0) rotate(0deg); }
+        }
+        @keyframes waveHand {
+          0% { transform: rotate(0deg); }
+          15% { transform: rotate(14deg); }
+          30% { transform: rotate(-8deg); }
+          45% { transform: rotate(14deg); }
+          60% { transform: rotate(-4deg); }
+          75% { transform: rotate(10deg); }
+          100% { transform: rotate(0deg); }
         }
         @keyframes pulseDot {
           0%, 100% { opacity: 1; transform: scale(1); }

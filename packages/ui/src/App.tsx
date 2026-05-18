@@ -17,6 +17,7 @@ export default function App() {
   });
   const [liveLines, setLiveLines] = useState<string[]>([]);
   const [manualTranscript, setManualTranscript] = useState("");
+  const [isFarewell, setIsFarewell] = useState(false);
 
   // Effective state: keep SPEAKING visually until browser speech actually ends
   const effectiveState = (isSpeaking && state !== "SPEAKING") ? "SPEAKING" : state;
@@ -36,7 +37,12 @@ export default function App() {
   // When backend sends TTS_SPEAK, play it via browser speech synthesis
   useEffect(() => {
     if (pendingTTS) {
-      speak(pendingTTS.text);
+      const text = pendingTTS.text;
+      // Detect farewell speech for wave animation
+      if (text.includes("görüşmek üzere") || text.includes("hoşçakalın") || text.includes("iyi günler")) {
+        setIsFarewell(true);
+      }
+      speak(text);
       clearPendingTTS();
     }
   }, [pendingTTS, speak, clearPendingTTS]);
@@ -45,6 +51,7 @@ export default function App() {
     setPlaying(true);
     setStatus("");
     setLiveLines([]);
+    setIsFarewell(false);
 
     try {
       const response = await fetch(`${CORE_API_BASE}/api/scenario/play`, {
@@ -197,6 +204,7 @@ export default function App() {
               state={effectiveState}
               isSpeaking={isSpeaking}
               audioLevel={audioLevel}
+              isFarewell={isFarewell}
             />
 
             {/* Live transcript */}

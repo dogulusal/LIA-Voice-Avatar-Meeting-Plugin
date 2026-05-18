@@ -10,6 +10,7 @@ cd lia-voice-avatar
 npm install
 npm run dev:core
 npm run dev:ui
+https://localhost:5173/
 ```
 
 ## Environment

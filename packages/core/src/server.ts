@@ -97,8 +97,9 @@ export function createServer(scenario: ScenarioPayload) {
   let lastBargeInTs: number = 0;
   let postTTSState: "THINKING" | "NOTE_TAKING" | "IDLE" | null = null;
   let stateExitTimer: ReturnType<typeof setTimeout> | null = null;
+  let meetingStartTs: number | null = null;
   const BARGEIN_COOLDOWN_MS = 2000;
-  const STATE_EXIT_DELAY_MS = 3000;
+  const STATE_EXIT_DELAY_MS = 5000;
 
   tts.on("start", ({ text, requestId }: { text: string; requestId: string }) => {
     currentTTSRequestId = requestId;
@@ -178,6 +179,7 @@ export function createServer(scenario: ScenarioPayload) {
     if (trigger.matched) {
       sm.dispatch("TriggerMatched");
       bridge.broadcastState(sm.getState());
+      meetingStartTs = clock.now();
       tts.speak(buildMeetingIntro(currentScenario.meetingTopic));
       return;
     }
@@ -185,9 +187,22 @@ export function createServer(scenario: ScenarioPayload) {
     const signal = heuristic.analyze(seg);
     if (signal) {
       if (signal === "MeetingEndDetected") {
+        // Calculate meeting duration
+        let durationText = "";
+        if (meetingStartTs) {
+          const elapsedMs = clock.now() - meetingStartTs;
+          const totalMinutes = Math.round(elapsedMs / 60_000);
+          if (totalMinutes < 1) {
+            durationText = " Bu toplantı yaklaşık 1 dakikadan kısa sürdü.";
+          } else if (totalMinutes === 1) {
+            durationText = " Bu toplantı yaklaşık 1 dakika sürdü.";
+          } else {
+            durationText = ` Bu toplantı yaklaşık ${totalMinutes} dakika sürdü.`;
+          }
+        }
         // Speak farewell, then transition to IDLE after TTS ends
         postTTSState = "IDLE";
-        tts.speak("Tamam, toplantıyı bitiriyorum. Herkese iyi günler, görüşmek üzere!");
+        tts.speak(`Tamam, toplantıyı bitiriyorum.${durationText} Herkese iyi günler, görüşmek üzere!`);
         return;
       }
 
@@ -235,6 +250,7 @@ export function createServer(scenario: ScenarioPayload) {
     await source.stop();
     store.clear();
     sm.reset();
+    meetingStartTs = null;
 
     currentScenario = nextScenario;
     source = createTranscriptSource(clock, currentScenario.events);
@@ -296,6 +312,7 @@ export function createServer(scenario: ScenarioPayload) {
         await source.stop();
         store.clear();
         sm.reset();
+        meetingStartTs = null;
 
         currentScenario = nextScenario;
         currentTTSRequestId = null;
